@@ -309,8 +309,34 @@ function draw() {
 
     if (current === 'welcome') {
         fill('#07101d');
-        centered('NO',h*.35,Math.min(w,h)*.13,'#35b8f4','800');
-        centered('NIGHTOPS MONITOR TEST',h*.51,Math.min(w,h)*.042,'#edf6ff','700');
+        // Фирменный знак NightOps: белая N и небесно-голубая O.
+        const markSize = Math.min(w,h)*.13;
+        ctx.font = `800 ${markSize}px Segoe UI, Arial`;
+        ctx.textBaseline = 'middle';
+        const nWidth = ctx.measureText('N').width;
+        const oWidth = ctx.measureText('O').width;
+        const markGap = markSize * 0.02;
+        const markX = (w - nWidth - markGap - oWidth) / 2;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('N', markX, h*.35);
+        ctx.fillStyle = '#35b8f4';
+        ctx.fillText('O', markX + nWidth + markGap, h*.35);
+
+        // Сохраняем прежний размер и расположение надписи,
+        // используя фирменное сочетание белого и небесно-голубого.
+        const titleSize = Math.min(w,h)*.042;
+        ctx.font = `700 ${titleSize}px Segoe UI, Arial`;
+        ctx.textBaseline = 'middle';
+        const titleA = 'NIGHTOPS';
+        const titleB = ' MONITOR TEST';
+        const titleWidth = ctx.measureText(titleA + titleB).width;
+        const titleX = (w - titleWidth) / 2;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#edf6ff';
+        ctx.fillText(titleA, titleX, h*.51);
+        ctx.fillStyle = '#35b8f4';
+        ctx.fillText(titleB, titleX + ctx.measureText(titleA).width, h*.51);
         centered('ВИЗУАЛЬНАЯ ДИАГНОСТИКА ДИСПЛЕЯ',h*.59,Math.min(w,h)*.019,'#8fa8c6');
         centered('Выберите тест в меню слева',h*.72,Math.min(w,h)*.022,'#c4d6eb');
     }
