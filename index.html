@@ -1,0 +1,492 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NightOps — Monitor Test</title>
+<style>
+:root {
+    --bg: #080d18;
+    --panel: #101a2b;
+    --panel2: #142238;
+    --line: #263954;
+    --text: #eaf3ff;
+    --muted: #91a6c2;
+    --accent: #35b8f4;
+    --green: #37d6a0;
+}
+* { box-sizing: border-box; }
+html, body {
+    width: 100%; height: 100%; margin: 0;
+    background: var(--bg); color: var(--text);
+    font-family: Segoe UI, Arial, sans-serif;
+}
+body { overflow: hidden; }
+button, select { font: inherit; }
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+.topbar {
+    display: flex; align-items: center; gap: 18px;
+    padding: 13px 20px; border-bottom: 1px solid var(--line);
+    background: #0b1423; z-index: 2;
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.logo {
+    width: 38px; height: 38px; border: 1px solid #2c83b2;
+    border-radius: 9px; display: grid; place-items: center;
+    color: var(--accent); font-weight: 900; letter-spacing: -2px;
+    box-shadow: 0 0 18px #35b8f426;
+}
+.brand strong { display: block; font-size: 14px; letter-spacing: 1.2px; }
+.brand small { display: block; color: var(--muted); font-size: 10px; letter-spacing: 2px; margin-top: 3px; }
+.topnote { color: var(--muted); font-size: 12px; flex: 1; }
+.top-actions { display: flex; gap: 8px; }
+.btn {
+    border: 1px solid var(--line); background: var(--panel2);
+    color: var(--text); border-radius: 8px; padding: 9px 12px;
+    cursor: pointer; transition: .15s;
+}
+.btn:hover, .btn.active { border-color: var(--accent); color: white; }
+.btn.primary { background: #123d59; border-color: #247eaa; }
+
+.main { min-height: 0; display: grid; grid-template-columns: 255px 1fr; }
+.sidebar {
+    background: #0b1423; border-right: 1px solid var(--line);
+    padding: 17px 13px; overflow: auto;
+}
+.section-label {
+    font-size: 10px; color: #6f88a8; letter-spacing: 1.7px;
+    font-weight: 700; margin: 4px 10px 10px;
+}
+.test-list { display: grid; gap: 5px; }
+.test-btn {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    text-align: left; border: 1px solid transparent;
+    background: transparent; color: #c5d4e8;
+    padding: 10px; border-radius: 8px; cursor: pointer;
+}
+.test-btn:hover { background: #122239; }
+.test-btn.active { background: #12314a; border-color: #236b92; color: white; }
+.test-btn .num {
+    width: 22px; height: 22px; border-radius: 6px;
+    display: grid; place-items: center; background: #1a2a40;
+    color: #91aac6; font-size: 11px;
+}
+.test-btn.active .num { background: #1b668c; color: white; }
+.test-btn span:last-child { font-size: 13px; }
+.side-hint {
+    margin: 18px 8px; padding: 12px; border: 1px solid var(--line);
+    border-radius: 9px; color: var(--muted); font-size: 11px; line-height: 1.7;
+}
+.side-hint b { color: #dcecff; }
+
+.workspace { min-width: 0; min-height: 0; display: grid; grid-template-rows: 1fr auto; background: #05080e; }
+.stage-wrap { min-height: 0; padding: 16px; display: grid; }
+.stage {
+    position: relative; overflow: hidden; background: #000;
+    width: 100%; height: 100%; border: 1px solid #18263a;
+    border-radius: 8px; display: grid; place-items: center;
+}
+#testCanvas { display: block; width: 100%; height: 100%; }
+.overlay {
+    position: absolute; left: 16px; top: 14px; padding: 7px 10px;
+    border-radius: 6px; background: #07101dcc;
+    border: 1px solid #29415e; color: #dcecff;
+    font-size: 11px; pointer-events: none;
+}
+.overlay.right { left: auto; right: 16px; }
+.help {
+    position: absolute; right: 17px; bottom: 15px;
+    color: #a8bdd7; background: #07101dcc;
+    border: 1px solid #29415e; border-radius: 6px;
+    padding: 7px 9px; font-size: 10px; pointer-events: none;
+}
+.stage-controls {
+    display: flex; align-items: center; gap: 10px;
+    flex-wrap: wrap; padding: 11px 17px;
+    border-top: 1px solid var(--line); background: #0b1423;
+}
+.desc { font-size: 12px; color: var(--muted); flex: 1; min-width: 180px; }
+select { background: #142238; color: var(--text); border: 1px solid var(--line); padding: 7px; border-radius: 7px; }
+.control-group { display: flex; align-items: center; gap: 7px; }
+.control-group label { font-size: 11px; color: var(--muted); }
+input[type=range] { width: 105px; accent-color: var(--accent); }
+.readout { font-size: 11px; color: #c4d6eb; }
+[hidden] { display: none !important; }
+
+body.presentation .topbar,
+body.presentation .sidebar,
+body.presentation .stage-controls { display: none; }
+body.presentation .main { grid-template-columns: 1fr; }
+body.presentation .workspace { grid-template-rows: 1fr; }
+body.presentation .stage-wrap { padding: 0; }
+body.presentation .stage { border: 0; border-radius: 0; }
+body.presentation .overlay { opacity: .2; transition: opacity .2s; }
+body.presentation .overlay:hover,
+body.presentation .help:hover { opacity: 1; }
+
+@media(max-width:760px) {
+    .main { grid-template-columns: 190px 1fr; }
+    .topnote { display: none; }
+}
+@media(max-width:540px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: 7px; overflow-x: auto; }
+    .section-label, .side-hint { display: none; }
+    .test-list { display: flex; width: max-content; }
+    .test-btn { width: auto; white-space: nowrap; }
+    .test-btn span:last-child { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+    <div class="brand">
+        <div class="logo">NO</div>
+        <div>
+            <strong>NIGHTOPS</strong>
+            <small>MONITOR TEST</small>
+        </div>
+    </div>
+    <div class="topnote">Инструменты визуальной диагностики дисплея</div>
+    <div class="top-actions">
+        <button class="btn" id="presentationBtn">Режим теста</button>
+        <button class="btn primary" id="fullscreenBtn">⛶ На весь экран</button>
+    </div>
+</header>
+
+<main class="main">
+<aside class="sidebar">
+    <div class="section-label">ТЕСТЫ ДИСПЛЕЯ</div>
+    <nav class="test-list" id="testList">
+        <button class="test-btn active" data-test="welcome"><span class="num">01</span><span>Обзор</span></button>
+        <button class="test-btn" data-test="pixels"><span class="num">02</span><span>Битые пиксели</span></button>
+        <button class="test-btn" data-test="colors"><span class="num">03</span><span>Основные цвета</span></button>
+        <button class="test-btn" data-test="gradient"><span class="num">04</span><span>Градиенты</span></button>
+        <button class="test-btn" data-test="contrast"><span class="num">05</span><span>Контраст</span></button>
+        <button class="test-btn" data-test="sharpness"><span class="num">06</span><span>Резкость</span></button>
+        <button class="test-btn" data-test="geometry"><span class="num">07</span><span>Геометрия</span></button>
+        <button class="test-btn" data-test="uniformity"><span class="num">08</span><span>Равномерность</span></button>
+        <button class="test-btn" data-test="motion"><span class="num">09</span><span>Движение</span></button>
+        <button class="test-btn" data-test="viewing"><span class="num">10</span><span>Углы обзора</span></button>
+    </nav>
+    <div class="side-hint">
+        <b>Управление</b><br>
+        ← → — предыдущий/следующий шаблон<br>
+        Пробел — следующий шаблон<br>
+        F — полноэкранный режим<br>
+        Esc — выход из полного экрана
+    </div>
+</aside>
+
+<section class="workspace">
+    <div class="stage-wrap">
+        <div class="stage" id="stage">
+            <canvas id="testCanvas"></canvas>
+            <div class="overlay" id="testName">ОБЗОР</div>
+            <div class="overlay right" id="patternName">ГОТОВ К РАБОТЕ</div>
+            <div class="help" id="helpText">Выберите тест слева</div>
+        </div>
+    </div>
+    <div class="stage-controls">
+        <div class="desc" id="description">Выберите тест в списке, чтобы начать проверку.</div>
+        <div class="control-group" id="patternControl" hidden>
+            <label for="patternSelect">Шаблон</label>
+            <select id="patternSelect"></select>
+        </div>
+        <div class="control-group" id="speedControl" hidden>
+            <label for="speedRange">Скорость</label>
+            <input id="speedRange" type="range" min="1" max="10" value="5">
+            <span class="readout" id="speedValue">5</span>
+        </div>
+        <button class="btn" id="prevBtn">← Назад</button>
+        <button class="btn" id="nextBtn">Далее →</button>
+    </div>
+</section>
+</main>
+</div>
+
+<script>
+(() => {
+const canvas = document.getElementById('testCanvas');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+const nameEl = document.getElementById('testName');
+const patternEl = document.getElementById('patternName');
+const helpEl = document.getElementById('helpText');
+const descEl = document.getElementById('description');
+const patternControl = document.getElementById('patternControl');
+const patternSelect = document.getElementById('patternSelect');
+const speedControl = document.getElementById('speedControl');
+const speedRange = document.getElementById('speedRange');
+const speedValue = document.getElementById('speedValue');
+
+const tests = [
+['welcome','ОБЗОР','Выберите проверку. Начните с однотонных полей для поиска дефектных пикселей.',['Начать']],
+['pixels','БИТЫЕ ПИКСЕЛИ','Последовательно просмотрите однотонные поля. Ищите точки, отличающиеся от общего цвета.',['Чёрный','Белый','Красный','Зелёный','Синий']],
+['colors','ОСНОВНЫЕ ЦВЕТА','Проверьте чистые цветовые поля и переходы между основными цветами.',['Красный','Зелёный','Синий','Голубой','Пурпурный','Жёлтый','Белый']],
+['gradient','ГРАДИЕНТЫ','Ищите резкие полосы, ступени и неравномерные переходы.',['Серый','Красный','Зелёный','Синий']],
+['contrast','КОНТРАСТ','Проверьте, различимы ли близкие к чёрному и белому оттенки.',['Тёмные оттенки','Светлые оттенки']],
+['sharpness','РЕЗКОСТЬ','Смотрите на мелкие линии, шахматные структуры и текст.',['Линии','Шахматка','Текст']],
+['geometry','ГЕОМЕТРИЯ','Проверьте прямые линии, окружности, центрирование и отсутствие обрезки.',['Сетка','Круги','Безопасная область']],
+['uniformity','РАВНОМЕРНОСТЬ','На однотонных полях обратите внимание на пятна, засветы и затемнения.',['Серый 10%','Серый 25%','Серый 50%','Серый 75%','Белый','Чёрный']],
+['motion','ДВИЖЕНИЕ','Следите за движущимся объектом. Размытие и шлейфы зависят от матрицы и настроек.',['Движущаяся полоса','Движущийся блок']],
+['viewing','УГЛЫ ОБЗОРА','Посмотрите на экран прямо, затем сбоку, сверху и снизу.',['Инструкция']]
+];
+
+const colors = {
+'Чёрный':'#000000','Белый':'#ffffff','Красный':'#ff0000',
+'Зелёный':'#00ff00','Синий':'#0000ff','Голубой':'#00ffff',
+'Пурпурный':'#ff00ff','Жёлтый':'#ffff00'
+};
+
+let current = 'welcome';
+let patternIndex = 0;
+let raf = 0;
+let startTime = 0;
+
+function W() { return canvas.width; }
+function H() { return canvas.height; }
+
+function fit() {
+    const r = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(r.width * dpr));
+    const h = Math.max(1, Math.floor(r.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        draw();
+    }
+}
+
+function fill(color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, W(), H());
+}
+
+function centered(text, y, size, color='#fff', weight='400') {
+    ctx.fillStyle = color;
+    ctx.font = `${weight} ${size}px Segoe UI, Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, W()/2, y);
+}
+
+function line(x1,y1,x2,y2,color='#fff',width=1) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+}
+
+function draw() {
+    cancelAnimationFrame(raf);
+    const t = tests.find(x => x[0] === current);
+    if (!t) return;
+
+    const patterns = t[3];
+    patternIndex = Math.max(0, Math.min(patternIndex, patterns.length-1));
+    const p = patterns[patternIndex];
+    const w = W(), h = H();
+
+    nameEl.textContent = t[1];
+    patternEl.textContent = p.toUpperCase();
+    descEl.textContent = t[2];
+    helpEl.textContent = current === 'pixels' || current === 'colors'
+        ? '← → или пробел — сменить поле'
+        : current === 'motion' ? 'Наблюдайте за движущимся объектом'
+        : 'Esc — выход из полноэкранного режима';
+
+    patternControl.hidden = patterns.length < 2;
+    patternSelect.innerHTML = patterns.map((v,i) =>
+        `<option value="${i}">${v}</option>`).join('');
+    patternSelect.value = patternIndex;
+    speedControl.hidden = current !== 'motion';
+
+    if (current === 'welcome') {
+        fill('#07101d');
+        centered('NO',h*.35,Math.min(w,h)*.13,'#35b8f4','800');
+        centered('NIGHTOPS MONITOR TEST',h*.51,Math.min(w,h)*.042,'#edf6ff','700');
+        centered('ВИЗУАЛЬНАЯ ДИАГНОСТИКА ДИСПЛЕЯ',h*.59,Math.min(w,h)*.019,'#8fa8c6');
+        centered('Выберите тест в меню слева',h*.72,Math.min(w,h)*.022,'#c4d6eb');
+    }
+
+    else if (current === 'pixels' || current === 'colors') {
+        fill(colors[p] || '#000');
+    }
+
+    else if (current === 'uniformity') {
+        const v = {'Серый 10%':26,'Серый 25%':64,'Серый 50%':128,
+                   'Серый 75%':191,'Белый':255,'Чёрный':0}[p];
+        fill(`rgb(${v},${v},${v})`);
+    }
+
+    else if (current === 'gradient') {
+        const g = ctx.createLinearGradient(0,0,w,0);
+        g.addColorStop(0,'#000');
+        g.addColorStop(1,colors[p] || '#fff');
+        ctx.fillStyle = g;
+        ctx.fillRect(0,0,w,h);
+    }
+
+    else if (current === 'contrast') {
+        fill('#808080');
+        const n = 16, cell = Math.min(w/(n+2),h*.52/2);
+        for (let i=0;i<n;i++) {
+            const v = p === 'Тёмные оттенки' ? i*3 : 255-i*3;
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect((w-n*cell)/2+i*cell,h*.42,cell*.94,h*.3);
+        }
+        centered(p.toUpperCase(),h*.25,Math.min(w,h)*.035,'#fff','600');
+    }
+
+    else if (current === 'sharpness') {
+        fill('#808080');
+        if (p === 'Линии') {
+            const step = Math.max(2,Math.round(Math.min(w,h)/180));
+            for(let x=0;x<w;x+=step)
+                line(x,h*.15,x,h*.85,Math.floor(x/step)%2?'#000':'#fff');
+            for(let y=0;y<h;y+=step)
+                line(w*.15,y,w*.85,y,Math.floor(y/step)%2?'#000':'#fff');
+        }
+        if (p === 'Шахматка') {
+            const s = Math.max(2,Math.round(Math.min(w,h)/70));
+            for(let y=0;y<h;y+=s) for(let x=0;x<w;x+=s) {
+                ctx.fillStyle = ((Math.floor(x/s)+Math.floor(y/s))%2)?'#000':'#fff';
+                ctx.fillRect(x,y,s,s);
+            }
+        }
+        if (p === 'Текст') {
+            for(let i=0;i<5;i++) {
+                ctx.fillStyle='#fff'; ctx.textAlign='center';
+                ctx.font=`${12+i*7}px Arial`;
+                ctx.fillText('NightOps 1234567890 ABCDEFG',w/2,h*.25+i*h*.13);
+            }
+        }
+    }
+
+    else if (current === 'geometry') {
+        fill('#777');
+        if (p === 'Сетка') {
+            for(let x=0;x<=w;x+=w/20) line(x,0,x,h,'#ffffffaa');
+            for(let y=0;y<=h;y+=h/20) line(0,y,w,y,'#ffffffaa');
+        }
+        if (p === 'Круги') {
+            for(let i=1;i<=8;i++) {
+                ctx.beginPath();
+                ctx.arc(w/2,h/2,Math.min(w,h)*i/18,0,Math.PI*2);
+                ctx.strokeStyle=i%2?'#fff':'#111';
+                ctx.stroke();
+            }
+            line(0,h/2,w,h/2); line(w/2,0,w/2,h);
+        }
+        if (p === 'Безопасная область') {
+            ctx.strokeStyle='#fff';
+            ctx.strokeRect(w*.05,h*.05,w*.9,h*.9);
+            ctx.strokeRect(w*.1,h*.1,w*.8,h*.8);
+            ctx.strokeRect(w*.2,h*.2,w*.6,h*.6);
+            centered('ЦЕНТР',h/2,24);
+        }
+    }
+
+    else if (current === 'motion') {
+        fill('#080b12');
+        const speed = Number(speedRange.value);
+        const time = (performance.now()-startTime)/1000;
+        const x = ((time*speed*100)%(w+180))-90;
+        const y = h/2;
+        for(let i=0;i<12;i++) line(i*w/12,0,i*w/12,h,'#263448');
+        line(0,y,w,y,'#263448');
+        ctx.fillStyle='#fff';
+        if(p === 'Движущаяся полоса') {
+            ctx.fillRect(x,y-h*.22,Math.max(4,w*.012),h*.44);
+        } else {
+            ctx.fillRect(x,y-h*.08,Math.min(w*.09,100),h*.16);
+            ctx.fillStyle='#35b8f4';
+            ctx.fillRect(x+8,y-h*.08+8,Math.min(w*.09,100)-16,h*.16-16);
+        }
+        centered('СЛЕДИТЕ ГЛАЗАМИ ЗА ОБЪЕКТОМ',h*.16,Math.min(w,h)*.022,'#91a6c2','600');
+        raf = requestAnimationFrame(draw);
+    }
+
+    else if (current === 'viewing') {
+        fill('#777');
+        const cols=['#fff','#ddd','#aaa','#555','#222','#000','#f00','#0f0','#00f'];
+        cols.forEach((c,i)=>{
+            ctx.fillStyle=c;
+            ctx.fillRect(w*.15+i*w*.7/cols.length,h*.35,w*.7/cols.length,h*.3);
+        });
+        centered('ОЦЕНИТЕ ИЗОБРАЖЕНИЕ ПОД РАЗНЫМИ УГЛАМИ',h*.2,Math.min(w,h)*.025);
+        centered('Сравните яркость • контраст • оттенки',h*.75,Math.min(w,h)*.02);
+    }
+}
+
+function selectTest(id) {
+    current=id; patternIndex=0; startTime=performance.now();
+    document.querySelectorAll('.test-btn').forEach(b =>
+        b.classList.toggle('active',b.dataset.test===id));
+    draw();
+}
+
+function step(d) {
+    const t=tests.find(x=>x[0]===current);
+    patternIndex=(patternIndex+d+t[3].length)%t[3].length;
+    draw();
+}
+
+document.getElementById('testList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-test]');
+    if(b) selectTest(b.dataset.test);
+});
+
+document.getElementById('prevBtn').onclick=()=>step(-1);
+document.getElementById('nextBtn').onclick=()=>step(1);
+patternSelect.onchange=()=>{patternIndex=Number(patternSelect.value);draw();};
+speedRange.oninput=()=>{speedValue.textContent=speedRange.value;};
+
+document.getElementById('presentationBtn').onclick=()=>{
+    document.body.classList.toggle('presentation');
+};
+
+async function fullscreen() {
+    try {
+        if(!document.fullscreenElement)
+            await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+    } catch(e) {
+        helpEl.textContent='Полноэкранный режим недоступен';
+    }
+}
+
+document.getElementById('fullscreenBtn').onclick=fullscreen;
+
+document.addEventListener('keydown',e=>{
+    if(e.target.matches('input,select')) return;
+    if(e.key==='ArrowRight'||e.key===' ') {
+        e.preventDefault(); step(1);
+    } else if(e.key==='ArrowLeft') {
+        e.preventDefault(); step(-1);
+    } else if(e.key.toLowerCase()==='f') {
+        e.preventDefault(); fullscreen();
+    } else if(e.key==='Escape') {
+        document.body.classList.remove('presentation');
+    }
+});
+
+window.addEventListener('resize',fit);
+document.addEventListener('fullscreenchange',()=>{
+    document.getElementById('fullscreenBtn').textContent =
+        document.fullscreenElement ? '⛶ Выйти из полного экрана' : '⛶ На весь экран';
+    setTimeout(fit,100);
+});
+
+fit();
+selectTest('welcome');
+})();
+</script>
+</body>
+</html>
